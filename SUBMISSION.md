@@ -2,8 +2,8 @@
 
 **Candidate Name:** Kommavarapu Charithasri  
 **Institution & Roll Identifier:** VIT-AP University,23BCE9876
-**GitHub Repository Link:** [Enter GitHub Repository URL]  
-**Target Commit Hash:** [Enter Final Commit SHA]
+**GitHub Repository Link:** (https://github.com/charitha-1457/yubi-challenge)
+**Target Commit Hash:** e63779973688ef7f74a269fd052c8de07dd43f9f
 
 ## 1. Problem Definition
 
