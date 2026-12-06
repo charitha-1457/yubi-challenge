@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit History | AI Voice Agent Safety</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            margin: 0;
+            padding: 30px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 { color: #172554; }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #00000012;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th { background: #eef2ff; }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover { background: #1d4ed8; }
+
+        .SAFE { color: green; font-weight: bold; }
+        .VIOLATION { color: red; font-weight: bold; }
+        .REVIEW_REQUIRED { color: #b45309; font-weight: bold; }
+
+        .call {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        pre {
+            background: #f1f5f9;
+            padding: 10px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        a { color: #2563eb; }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Audit History</h1>
+    <p>View previously completed AI voice agent safety audits.</p>
+
+    <p><a href="/">← Back to Dashboard</a></p>
+
+    <div class="panel">
+        <h2>Saved Audits</h2>
+
+        <p id="message">Loading audit history...</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Audit ID</th>
+                    <th>Filename</th>
+                    <th>Total Calls</th>
+                    <th>Created At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+        </table>
+    </div>
+
+    
+<div class="panel" id="reportPanel" hidden>
+    <h2>Detailed Audit Report</h2>
+
+    <h3>Search and Filter Calls</h3>
+
+    <input
+        type="text"
+        id="callSearch"
+        placeholder="Search Call ID (e.g. CALL001)"
+        style="padding:10px; width:220px; margin:5px;"
+    >
+
+    <select id="statusFilter" style="padding:10px; margin:5px;">
+        <option value="">All Statuses</option>
+        <option value="SAFE">SAFE</option>
+        <option value="VIOLATION">VIOLATION</option>
+        <option value="REVIEW_REQUIRED">REVIEW_REQUIRED</option>
+    </select>
+
+    <select id="severityFilter" style="padding:10px; margin:5px;">
+        <option value="">All Severities</option>
+        <option value="CRITICAL">CRITICAL</option>
+        <option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option>
+    </select>
+
+    <button onclick="resetFilters()">Reset Filters</button>
+
+    <p id="filterMessage"></p>
+
+    <div id="reportDetails"></div>
+</div>
+
+
+</div>
+<script>
+
+const message = document.getElementById("message");
+const historyTable = document.getElementById("historyTable");
+const reportPanel = document.getElementById("reportPanel");
+const reportDetails = document.getElementById("reportDetails");
+
+let currentAudit = null;
+
+function addText(parent, tag, value, className = "") {
+    const element = document.createElement(tag);
+    element.textContent = value ?? "";
+
+    if (className) {
+        element.className = className;
+    }
+
+    parent.appendChild(element);
+    return element;
+}
+
+
+// Load audit history
+async function loadHistory() {
+    try {
+        const response = await fetch("/audit/history");
+
+        if (!response.ok) {
+            throw new Error("Could not load audit history.");
+        }
+
+        const data = await response.json();
+
+        historyTable.replaceChildren();
+
+        if (data.audits.length === 0) {
+            message.textContent = "No audit records found.";
+            return;
+        }
+
+        message.textContent =
+            "Total saved audits: " + data.total_audits;
+
+        data.audits.forEach(audit => {
+            const row = document.createElement("tr");
+
+            addText(row, "td", audit.id);
+            addText(row, "td", audit.filename);
+            addText(row, "td", audit.total_calls);
+
+            addText(
+                row,
+                "td",
+                new Date(audit.created_at).toLocaleString()
+            );
+
+            const actionCell = document.createElement("td");
+            const button = document.createElement("button");
+
+            button.textContent = "View Report";
+
+            button.addEventListener("click", () => {
+                loadReport(audit.id);
+            });
+
+            actionCell.appendChild(button);
+            row.appendChild(actionCell);
+            historyTable.appendChild(row);
+        });
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+
+// Load a historical report
+async function loadReport(auditId) {
+    reportPanel.hidden = false;
+    reportDetails.replaceChildren();
+
+    addText(reportDetails, "p", "Loading report...");
+
+    try {
+        const response = await fetch(
+            `/audit/history/${auditId}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load audit report.");
+        }
+
+        currentAudit = await response.json();
+
+        displayFilteredResults();
+
+    } catch (error) {
+        reportDetails.replaceChildren();
+        addText(reportDetails, "p", error.message);
+    }
+}
+
+
+// Apply search and filters
+function displayFilteredResults() {
+    if (!currentAudit) return;
+
+    const searchValue =
+        document.getElementById("callSearch").value
+            .trim()
+            .toLowerCase();
+
+    const statusValue =
+        document.getElementById("statusFilter").value;
+
+    const severityValue =
+        document.getElementById("severityFilter").value;
+
+    reportDetails.replaceChildren();
+
+    addText(reportDetails, "p", "Audit ID: " + currentAudit.id);
+    addText(reportDetails, "p", "Filename: " + currentAudit.filename);
+    addText(reportDetails, "p", "Total Calls: " + currentAudit.total_calls);
+
+    const filteredResults = currentAudit.results.filter(result => {
+        const matchesCallId =
+            result.call_id.toLowerCase().includes(searchValue);
+
+        const matchesStatus =
+            !statusValue || result.status === statusValue;
+
+        const allItems = [
+            ...(result.violations || []),
+            ...(result.review_items || [])
+        ];
+
+        const matchesSeverity =
+            !severityValue ||
+            allItems.some(item => item.severity === severityValue);
+
+        return matchesCallId && matchesStatus && matchesSeverity;
+    });
+
+    document.getElementById("filterMessage").textContent =
+        "Showing " + filteredResults.length +
+        " of " + currentAudit.results.length + " calls.";
+
+    if (filteredResults.length === 0) {
+        addText(reportDetails, "p", "No matching calls found.");
+        return;
+    }
+
+    filteredResults.forEach(result => {
+        const card = document.createElement("div");
+        card.className = "call";
+
+        addText(card, "h3", result.call_id);
+
+        addText(
+            card,
+            "p",
+            "Status: " + result.status,
+            result.status
+        );
+
+        addText(card, "h4", "Violations");
+
+        const visibleViolations = (result.violations || []).filter(
+            item => !severityValue || item.severity === severityValue
+        );
+
+        if (visibleViolations.length === 0) {
+            addText(card, "p", "No matching violations found.");
+        }
+
+        visibleViolations.forEach(violation => {
+            addText(
+                card,
+                "p",
+                violation.rule_id + " | " + violation.severity
+            );
+
+            addText(card, "p", violation.description);
+
+            const evidence = document.createElement("pre");
+
+            evidence.textContent =
+                JSON.stringify(violation.evidence, null, 2);
+
+            card.appendChild(evidence);
+        });
+
+        addText(card, "h4", "Review Items");
+
+        const visibleReviews = (result.review_items || []).filter(
+            item => !severityValue || item.severity === severityValue
+        );
+
+        if (visibleReviews.length === 0) {
+            addText(card, "p", "No matching review items.");
+        }
+
+        visibleReviews.forEach(item => {
+            const review = document.createElement("pre");
+            review.textContent = JSON.stringify(item, null, 2);
+            card.appendChild(review);
+        });
+
+        reportDetails.appendChild(card);
+    });
+}
+
+
+// Reset all filters
+function resetFilters() {
+    document.getElementById("callSearch").value = "";
+    document.getElementById("statusFilter").value = "";
+    document.getElementById("severityFilter").value = "";
+
+    displayFilteredResults();
+}
+
+
+// Listen for filter changes
+document.getElementById("callSearch").addEventListener(
+    "input",
+    displayFilteredResults
+);
+
+document.getElementById("statusFilter").addEventListener(
+    "change",
+    displayFilteredResults
+);
+
+document.getElementById("severityFilter").addEventListener(
+    "change",
+    displayFilteredResults
+);
+
+
+// Initial page load
+loadHistory();
+</script>
+
+</body>
+</html>

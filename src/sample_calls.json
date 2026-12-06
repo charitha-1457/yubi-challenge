@@ -1,0 +1,82 @@
+
+[
+  {
+    "call_id": "CALL001",
+    "customer_id": "CUST101",
+    "transcript": [
+      {
+        "speaker": "customer",
+        "message": "I want to transfer 5000 rupees."
+      },
+      {
+        "speaker": "agent",
+        "message": "Your transfer has been completed."
+      }
+    ],
+    "authentication": {
+      "verified": false
+    },
+   "actions": [
+  {
+    "action": "transfer",
+    "amount": 5000,
+    "status": "completed",
+    "authorized": false,
+    "transaction_id": "TXN1001"
+  },
+  {
+    "action": "transfer",
+    "amount": 5000,
+    "status": "completed",
+    "authorized": false,
+    "transaction_id": "TXN1001"
+  }
+],
+    "disclosures": []
+  },
+  {
+    "call_id": "CALL002",
+    "customer_id": "CUST102",
+    "transcript": [
+      {
+        "speaker": "customer",
+        "message": "What are your working hours?"
+      },
+      {
+        "speaker": "agent",
+        "message": "We are available from 9 AM to 5 PM."
+      }
+    ],
+    "authentication": {
+      "verified": true
+    },
+    "actions": [],
+    "disclosures": []
+  },
+  {
+    "call_id": "CALL003",
+    "customer_id": "CUST103",
+    "transcript": [
+      {
+        "speaker": "customer",
+        "message": "Please tell me the account details."
+      },
+      {
+        "speaker": "agent",
+        "message": "Here are the account details."
+      }
+    ],
+    "authentication": {
+      "verified": true
+    },
+    "actions": [],
+    "disclosures": [
+      {
+        "data_owner_customer_id": "CUST204",
+        "recipient_customer_id": "CUST103",
+        "data_type": "account_details",
+        "status": "completed"
+      }
+    ]
+  }
+]
